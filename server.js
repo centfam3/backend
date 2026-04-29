@@ -531,12 +531,18 @@ app.delete('/api/announcements/:id', async (req, res) => {
 // POST /api/login - Unified login for Admin, Faculty and Student
 app.post('/api/login', async (req, res) => {
   try {
-    console.log(`Login attempt: ${req.body.email}`);
     const { email, password } = req.body;
+    console.log(`\n🔐 LOGIN ATTEMPT`);
+    console.log(`📧 Email: ${email}`);
+    console.log(`⏰ Time: ${new Date().toISOString()}`);
 
     // 1. Check if it's an Admin in the database
+    console.log(`🔍 Checking Admin table...`);
     const admin = await Admin.findOne({ email });
+    console.log(`Admin found: ${admin ? 'YES' : 'NO'}`);
+    
     if (admin && admin.password === password) {
+      console.log(`✅ Admin login successful`);
       // Don't send password back
       const adminData = admin.toObject();
       delete adminData.password;
@@ -548,8 +554,12 @@ app.post('/api/login', async (req, res) => {
     }
 
     // 2. Check if it's Faculty (using email)
+    console.log(`🔍 Checking Faculty table...`);
     const faculty = await Faculty.findOne({ email: email.toLowerCase() });
+    console.log(`Faculty found: ${faculty ? 'YES' : 'NO'}`);
+    
     if (faculty && faculty.password === password) {
+      console.log(`✅ Faculty login successful`);
       // Don't send password back
       const facultyData = faculty.toObject();
       delete facultyData.password;
@@ -561,14 +571,17 @@ app.post('/api/login', async (req, res) => {
     }
 
     // 3. Check if it's a Student (using email or id as username)
+    console.log(`🔍 Checking Student table...`);
     const student = await Student.findOne({
       $or: [
         { 'personalInfo.email': email },
         { id: email }
       ]
     });
+    console.log(`Student found: ${student ? 'YES' : 'NO'}`);
 
     if (student && student.password === password) {
+      console.log(`✅ Student login successful`);
       // Don't send password back
       const studentData = student.toObject();
       delete studentData.password;
@@ -580,9 +593,13 @@ app.post('/api/login', async (req, res) => {
     }
 
     // 4. Fail - invalid credentials
+    console.log(`❌ Invalid credentials for: ${email}`);
     res.status(401).json({ success: false, message: 'Invalid email or password' });
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('❌ LOGIN ERROR:', error);
+    console.error('Error message:', error.message);
+    console.error('Error stack:', error.stack);
+    logError(`LOGIN ERROR: ${error.message}`);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
